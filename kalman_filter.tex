@@ -1,0 +1,150 @@
+\RequirePackage{etex}
+\documentclass[11pt, fontset = none]{ctexart}
+\usepackage{amsmath}
+\usepackage{tensor}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{geometry}
+\usepackage{fontspec}
+\usepackage{linegoal}
+\usepackage{cases}
+% 注意：cases 宏包可能会与 amsmath 的某些功能冲突，
+% 如果报错，建议改用 \usepackage{empheq} 或只用 amsmath 的 cases 环境
+% 但为了你的 numcases，我们保留它。
+
+\setCJKmainfont{Songti SC}
+\setmainfont{Times New Roman}
+
+\geometry{a4paper, scale=0.8}
+
+\title{Kalman Filter Notes}
+\author{Haibara Ai}
+\date{2025年11月21日}
+
+\begin{document}
+
+\maketitle
+
+$A = \text{状态转移矩阵} \quad B = \text{控制输入矩阵} \quad W = \text{估计噪声} \quad Q = \text{估计噪声协方差}$
+\par
+$H = \text{观测矩阵} \quad V = \text{量测噪声} \quad R = \text{观测噪声协方差} \quad P = \text{测量误差协方差}$
+
+\vspace{1em}
+
+\noindent \text{对于一个系统，有：}
+\begin{numcases}{}
+    X_{k} = A X_{k-1} + B U_{k} + W_{k-1} \text{，其中} W_{k-1} \sim N(0, Q) \label{eq:sys_state} \\
+    Z_{k} = H X_{k} + V_{k} \text{，其中} V_{k} \sim N(0, R) \label{eq:sys_meas}
+\end{numcases}
+
+\vspace{1em}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright 
+    \setlength{\parindent}{2em} 
+    对于状态估计算法而言，我们可以获取状态量的三个值：状态预测值（$\tilde{X}_{k}^{-}$）、最优估计值（$\tilde{X}_{k}$）以及真实值（$X_{k}$）。
+    状态预测值可由状态预测方程得到：
+}}
+
+\begin{equation}
+    \tilde{X}_{k}^{-} = A \tilde{X}_{k-1} + B U_{k} \label{eq:kf_predict}
+\end{equation}
+
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright 
+    \setlength{\parindent}{2em} 
+    最优估计值可由状态更新方程得到：
+}}
+
+\begin{equation}
+    \tilde{X}_{k} = \tilde{X}_{k}^{-} + K_{k}(Z_{k} - H \tilde{X}_{k}^{-}) \label{eq:kf_update}
+\end{equation}
+
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright 
+    \setlength{\parindent}{2em} 
+    其中 $K_{k}$ 为卡尔曼增益。为方便理解，可以将 $Z_{k}$ 看作对 $X_{k}$ 的直接测量，即 $H = I$，则状态更新方程可简化为 $\tilde{X}_{k} = \tilde{X}_{k}^{-} + K_{k}(Z_{k} - \tilde{X}_{k}^{-})$。
+    此时相当于加权平均，即若 $K_{k}$ 取 1，则完全相信测量值；若取 0，则完全相信预测值。
+}}
+
+\vspace{1em}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright 
+    \setlength{\parindent}{2em} 
+    下面令：
+}}
+\begin{align}
+    e_{k}^{-} &= X_{k} - \tilde{X}_{k}^{-} \label{eq:err_prior} \\
+    e_{k} &= X_{k} - \tilde{X}_{k} \label{eq:err_post} \\
+    P_{k}^{-} &= E[e_{k}^{-} (e_{k}^{-})^{T}] \label{eq:cov_prior} \\
+    P_{k} &= E[e_{k} (e_{k})^{T}] \label{eq:cov_post}
+\end{align}
+
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright 
+    \setlength{\parindent}{2em} 
+    其中 $e_{k}^{-}$ 为先验状态误差，$e_{k}$ 为后验状态误差，$P_{k}^{-}$ 为真实值与预测值的协方差，$P_{k}$ 为真实值与最优估计值的协方差。
+    将 \eqref{eq:kf_update} 代入 \eqref{eq:err_post} 可得：
+}}
+\begin{equation}
+    e_{k} = (I - K_{k} H) e_{k}^{-} - K_{k} V_{k} \label{eq:err_post_expand}
+\end{equation}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    进而将 \eqref{eq:err_post_expand} 代入 \eqref{eq:cov_post} 可得：
+}}
+\begin{equation}
+    P_{k} = (I - K_{k} H) P_{k}^{-} (I - K_{k} H)^{T} + K_{k} R K_{k}^{T} \label{eq:cov_post_expand}
+\end{equation}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    为了使得后验协方差 $P_{k}$ 最小化（我们无法令一个矩阵最小，所以通常取其迹最小），对 $K_{k}$ 求导并令其为零,可得：
+}}
+\begin{equation*}
+    \frac{\partial tr(P_{k})}{\partial K_{k}} = -2 H P_{k}^{-} + 2 K_{k} H P_{k}^{-} H^{T} + 2 K_{k} R_{k} = 0
+\end{equation*}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    整理上式可得卡尔曼增益的表达式：
+}}
+\begin{equation}
+    K_{k} = P_{k}^{-} H^{T} (H P_{k}^{-} H^{T} + R_{k})^{-1} \label{eq:kalman_gain}
+\end{equation}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    将 \eqref{eq:kalman_gain} 代入 \eqref{eq:cov_post_expand} 可得后验协方差的更新公式：
+}}
+\begin{equation}
+    P_{k} = (I - K_{k} H) P_{k}^{-} \label{eq:cov_post_update}
+\end{equation}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    由 \eqref{eq:sys_state} \eqref{eq:kf_predict} \eqref{eq:err_prior} 可得：
+}}
+\begin{equation}
+    e_{k}^{-} = A e_{k-1} + W_{k-1} \label{eq:err_prior_expand}
+\end{equation}
+\noindent
+\text{\parbox[t]{\linegoal}{
+    \raggedright
+    \setlength{\parindent}{2em}
+    代入 \eqref{eq:cov_prior} 可得先验协方差的更新公式：
+}}
+\begin{equation}
+    P_{k}^{-} = A P_{k-1} A^{T} + Q_{k-1} \label{eq:cov_prior_update}
+\end{equation}
+\end{document}
