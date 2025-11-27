@@ -1,9 +1,11 @@
-\documentclass[11pt]{ctexart}
+\RequirePackage{etex}
+\documentclass[11pt, fontset = none]{ctexart}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{geometry}
 \usepackage{fontspec}
+\usepackage{multirow}
 \setCJKmainfont{Songti SC}
 \setmainfont{Times New Roman}
 
@@ -17,11 +19,17 @@
 
 \maketitle
 
-$\begin{bmatrix}
-c & 2 & 3 & 1 \\
-0 & 1 & 4 & 2 \\
-0 & 0 & 1 & 3
-\end{bmatrix}$
+$$
+H_1 A = \left[
+\begin{array}{cccc}
+  \boldsymbol{\alpha_1} & * & \cdots & * \\
+  \mathbf{0} & \multicolumn{3}{c}{\multirow{3}{*}{$\boldsymbol{B_{n-1}}$}} \\
+  \vdots     & & & \\
+  \mathbf{0} & & & 
+\end{array}
+\right]
+$$
+
 
 \end{document}
 
